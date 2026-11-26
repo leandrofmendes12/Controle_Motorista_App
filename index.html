@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestão do Motorista</title>
+
+<style>
+  :root {
+    --azul: #185adb;
+    --fundo: #f3f6fb;
+    --texto: #172033;
+    --borda: #dce3ef;
+    --verde: #087c49;
+    --vermelho: #b42318;
+    --amarelo: #fff4cf;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    color: var(--texto);
+    background: var(--fundo);
+    line-height: 1.45;
+  }
+
+  header {
+    background: #102c62;
+    color: white;
+    padding: 24px 16px;
+  }
+
+  header div, main {
+    max-width: 1200px;
+    margin: auto;
+  }
+
+  h1, h2, h3 { margin-top: 0; }
+  h1 { margin-bottom: 6px; font-size: 1.8rem; }
+
+  main { padding: 16px; }
+
+  .aviso {
+    background: var(--amarelo);
+    border-left: 5px solid #e5ad13;
+    padding: 12px;
+    border-radius: 5px;
+    margin-bottom: 16px;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .card, section {
+    background: white;
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.03);
+  }
+
+  .card small { color: #53617a; display: block; }
+  .card strong { font-size: 1.45rem; display: block; margin: 5px 0; }
+  .card span { font-size: .85rem; color: #53617a; }
+
+  section { margin-bottom: 16px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+  }
+
+  label {
+    display: block;
+    font-size: .9rem;
+    font-weight: bold;
+  }
+
+  input, select, button {
+    font: inherit;
+    border-radius: 6px;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 9px;
+    border: 1px solid #aebbd0;
+    margin-top: 5px;
+    background: white;
+  }
+
+  button {
+    border: 0;
+    padding: 10px 14px;
+    background: var(--azul);
+    color: white;
+    cursor: pointer;
+  }
+
+  button:hover { filter: brightness(.93); }
+  button.secundario { background: #52627b; }
+  button.perigo { background: var(--vermelho); }
+  button.pequeno { padding: 6px 9px; font-size: .82rem; }
+
+  .acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .tabela {
+    overflow-x: auto;
+    width: 100%;
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 650px;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 9px;
+    border-bottom: 1px solid var(--borda);
+    font-size: .9rem;
+    vertical-align: top;
+  }
+
+  th { background: #f5f8fd; }
+
+  .positivo { color: var(--verde); }
+  .negativo { color: var(--vermelho); }
+  .muted { color: #53617a; font-size: .9rem; }
+
+  progress {
+    width: 100%;
+    height: 18px;
+  }
+
+  details summary {
+    cursor: pointer;
+    font-weight: bold;
+  }
+
+  .espaco { margin-top: 16px; }
+</style>
+</head>
+
+<body>
+
+<header>
+  <div>
+    <h1>🚗 Gestão do Motorista</h1>
+    <div>Controle de caixa, corridas, empréstimos e metas</div>
+  </div>
+</header>
+
+<main>
+
+  <div class="aviso">
+    <strong>Ponto de partida:</strong> dados informados em 26/11/2026 às 14h39.
+    O caixa começa em R$ 0,00, a carteira Uber em –R$ 917,98 e o ciclo
+    com 11 corridas. Registre somente movimentações posteriores a esse ponto.
+    Confira sempre os saldos reais nos aplicativos.
+  </div>
+
+  <div id="cards" class="cards"></div>
+
+  <section>
+    <h2>Meta das corridas Uber</h2>
+    <div id="ciclo"></div>
+  </section>
+
+  <section>
+    <h2>Parcelas do dia</h2>
+
+    <div class="grid">
+      <label>
+        Consultar data
+        <input type="date" id="dataParcelas">
+      </label>
+    </div>
+
+    <p class="muted">
+      As parcelas não vencem aos domingos. Clique em “Pagar” somente quando
+      o pagamento realmente ocorrer. O valor será descontado do caixa.
+      A parcela E3 de 26/11/2026 já está considerada paga no ponto de partida.
+    </p>
+
+    <div id="parcelas" class="tabela"></div>
+  </section>
+
+  <section>
+    <h2>Registrar movimentação</h2>
+
+    <form id="formMov">
+      <div class="grid">
+
+        <label>
+          Data e hora
+          <input type="datetime-local" id="dataMov" required>
+        </label>
+
+        <label>
+          Tipo
+          <select id="tipoMov">
+            <option value="99">Recebimento 99</option>
+            <option value="uber">Ganhos Uber creditados na carteira</option>
+            <option value="transferencia">Transferência da Uber para o caixa</option>
+            <option value="despesa">Despesa paga pelo caixa</option>
+            <option value="aluguelCaixa">Complemento do aluguel pago pelo caixa</option>
+            <option value="cobrancaUber">Nova cobrança de aluguel na carteira Uber</option>
+            <option value="aporte">Dinheiro colocado no caixa</option>
+            <option value="retirada">Retirada pessoal</option>
+          </select>
+        </label>
+
+        <label>
+          Valor em reais
+          <input type="number" id="valorMov" min="0.01"
+                 step="0.01" required placeholder="Ex.: 100,00">
+        </label>
+
+        <label>
+          Corridas Uber elegíveis
+          <input type="number" id="corridasMov" min="0"
+                 step="1" value="0">
+        </label>
+
+        <label>
+          Quilômetros rodados
+          <input type="number" id="kmMov" min="0"
+                 step="0.1" value="0">
+        </label>
+
+        <label>
+          Descrição
+          <input type="text" id="descricaoMov"
+                 maxlength="100" placeholder="Ex.: abastecimento">
+        </label>
+
+      </div>
+
+      <div class="acoes">
+        <button type="submit">Salvar movimentação</button>
+      </div>
+    </form>
+
+    <p class="muted">
+      Lance os ganhos já descontados das taxas dos aplicativos. Para evitar
+      duplicidade, registre os quilômetros uma única vez. O complemento
+      do aluguel pago pelo caixa reduz o saldo negativo estimado da Uber.
+    </p>
+  </section>
+
+  <section>
+    <h2>Meta semanal estimada</h2>
+    <div id="metas"></div>
+  </section>
+
+  <section>
+    <h2>Empréstimos</h2>
+    <div id="emprestimos" class="tabela"></div>
+    <p class="muted">
+      Os saldos são projeções baseadas nas parcelas informadas e nos pagamentos
+      registrados aqui. Não incluem multas, renegociações ou parcelas pagas
+      fora do site sem registro.
+    </p>
+  </section>
+
+  <section>
+    <h2>Histórico</h2>
+    <div id="historico" class="tabela"></div>
+    <p class="muted">
+      Excluir uma movimentação também desfaz seu efeito nos saldos e,
+      quando aplicável, na contagem de parcelas.
+    </p>
+  </section>
+
+  <section>
+    <details>
+      <summary>Configurações das metas e do ciclo</summary>
+
+      <form id="formConfig" class="espaco">
+        <div class="grid">
+
+          <label>
+            Dias de trabalho por semana
+            <input type="number" id="cfgDias" min="1" max="7" step="1">
+          </label>
+
+          <label>
+            Km por dia
+            <input type="number" id="cfgKm" min="0" step="0.1">
+          </label>
+
+          <label>
+            Franquia semanal de km
+            <input type="number" id="cfgFranquia" min="0" step="1">
+          </label>
+
+          <label>
+            Valor por km excedente
+            <input type="number" id="cfgExcedente" min="0" step="0.01">
+          </label>
+
+          <label>
+            Preço da gasolina por litro
+            <input type="number" id="cfgGasolina" min="0" step="0.01">
+          </label>
+
+          <label>
+            Consumo da gasolina em km/l
+            <input type="number" id="cfgConsumoGasolina" min="0.1" step="0.1">
+          </label>
+
+          <label>
+            Preço do etanol por litro
+            <input type="number" id="cfgEtanol" min="0" step="0.01">
+          </label>
+
+          <label>
+            Consumo do etanol em km/l
+            <input type="number" id="cfgConsumoEtanol" min="0.1" step="0.1">
+          </label>
+
+          <label>
+            Alimentação por dia trabalhado
+            <input type="number" id="cfgAlimentacao" min="0" step="0.01">
+          </label>
+
+          <label>
+            Lavagem por semana
+            <input type="number" id="cfgLavagem" min="0" step="0.01">
+          </label>
+
+          <label>
+            Retirada desejada por mês
+            <input type="number" id="cfgRetirada" min="0" step="0.01">
+          </label>
+
+          <label>
+            Aluguel semanal da simulação
+            <input type="number" id="cfgAluguel" min="0" step="0.01">
+          </label>
+
+          <label>
+            Meta de corridas Uber
+            <input type="number" id="cfgMetaCorridas" min="1" step="1">
+          </label>
+
+          <label>
+            Corridas já realizadas no início do controle
+            <input type="number" id="cfgCorridasBase" min="0" step="1">
+          </label>
+
+          <label>
+            Início do ciclo de corridas
+            <input type="datetime-local" id="cfgInicio">
+          </label>
+
+          <label>
+            Fim do ciclo de corridas
+            <input type="datetime-local" id="cfgFim">
+          </label>
+
+        </div>
+
+        <div class="acoes">
+          <button type="submit">Salvar configurações</button>
+        </div>
+
+        <p class="muted">
+          Ao iniciar um novo ciclo, altere as datas e ajuste as corridas
+          iniciais para zero, salvo se já houver corridas não registradas.
+          A simulação semanal considera até seis parcelas por empréstimo,
+          pois não há vencimento aos domingos.
+        </p>
+      </form>
+    </details>
+  </section>
+
+  <section>
+    <h2>Backup dos dados</h2>
+    <p class="muted">
+      Os dados ficam neste navegador e aparelho. Limpar os dados do navegador
+      pode apagá-los. Exporte um backup e guarde o arquivo em local seguro.
+    </p>
+
+    <div class="acoes">
+      <button type="button" id="exportar">Exportar backup</button>
+      <button type="button" id="btnImportar" class="secundario">
+        Importar backup
+      </button>
+      <button type="button" id="resetar" class="perigo">
+        Apagar dados e reiniciar
+      </button>
+    </div>
+
+    <input type="file" id="arquivoBackup" accept=".json,application/json"
+           style="display:none">
+  </section>
+
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const CHAVE = "gestaoMotorista_v1";
+
+  const padrao = {
+    config: {
+      dias: 6,
+      km: 200,
+      franquia: 1500,
+      excedente: 0.75,
+      gasolina: 5.75,
+      consumoGasolina: 9,
+      etanol: 3.90,
+      consumoEtanol: 6,
+      alimentacao: 25,
+      lavagem: 50,
+      retirada: 2500,
+      aluguel: 1006,
+      metaCorridas: 80,
+      corridasBase: 11,
+      inicio: "2026-11-23T04:00",
+      fim: "2026-11-30T04:00"
+    },
+    caixaInicial: 0,
+    uberInicial: -917.98,
+    movimentos: []
+  };
+
+  const emprestimos = [
+    { id: "E1", parcela: 45.45, restantes: 19, horario: "23:59" },
+    { id: "E3", parcela: 20.00, restantes: 14, horario: "13:00" },
+    { id: "E4", parcela: 27.00, restantes: 2, horario: "16:00" },
+    { id: "E5", parcela: 54.10, restantes: 5, horario: "19:00" },
+    { id: "E7", parcela: 25.00, restantes: 19, horario: "18:00" }
+  ];
+
+  let estado = carregar();
+
+  const $ = id => document.getElementById(id);
+  const dinheiro = valor => Number(valor || 0).toLocaleString(
+    "pt-BR",
+    { style: "currency", currency: "BRL" }
+  );
+
+  const numero = valor => Number(valor || 0).toLocaleString(
+    "pt-BR",
+    { maximumFractionDigits: 1 }
+  );
+
+  function escapar(texto) {
+    return String(texto ?? "").replace(/[&<>"']/g, caractere => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    }[caractere]));
+  }
+
+  function copiarPadrao() {
+    return JSON.parse(JSON.stringify(padrao));
+  }
+
+  function carregar() {
+    try {
+      const salvo = JSON.parse(localStorage.getItem(CHAVE));
+      if (!salvo || !Array.isArray(salvo.movimentos) || !salvo.config) {
+        return copiarPadrao();
+      }
+      return {
+        ...copiarPadrao(),
+        ...salvo,
+        config: { ...padrao.config, ...salvo.config }
+      };
+    } catch {
+      return copiarPadrao();
+    }
+  }
+
+  function salvar() {
+    try {
+      localStorage.setItem(CHAVE, JSON.stringify(estado));
+      return true;
+    } catch {
+      alert("Não foi possível salvar no navegador. Verifique o armazenamento.");
+      return false;
+    }
+  }
+
+  function dataLocalAtual() {
+    const agora = new Date();
+    const deslocamento = agora.getTimezoneOffset() * 60000;
+    return new Date(agora.getTime() - deslocamento)
+      .toISOString().slice(0, 16);
+  }
+
+  function dataBonita(valor) {
+    if (!valor) return "—";
+    const d = new Date(valor);
+    if (Number.isNaN(d.getTime())) return escapar(valor);
+    return d.toLocaleString("pt-BR", {
+      dateStyle: "short",
+      timeStyle: "short"
+    });
+  }
+
+  function saldoCaixa() {
+    let saldo = Number(estado.caixaInicial);
+
+    for (const m of estado.movimentos) {
+      const v = Number(m.valor);
+      if (["99", "aporte", "transferencia"].includes(m.tipo)) saldo += v;
+      if (["despesa", "aluguelCaixa", "retirada", "parcela"].includes(m.tipo)) {
+        saldo -= v;
+      }
+    }
+
+    return saldo;
+  }
+
+  function saldoUber() {
+    let saldo = Number(estado.uberInicial);
+
+    for (const m of estado.movimentos) {
+      const v = Number(m.valor);
+
+      if (m.tipo === "uber") saldo += v;
+      if (m.tipo === "transferencia" || m.tipo === "cobrancaUber") saldo -= v;
+
+      // O complemento pago externamente reduz o valor devido à Uber.
+      if (m.tipo === "aluguelCaixa") saldo += v;
+    }
+
+    return saldo;
+  }
+
+  function pagasDepoisDoInicio(id) {
+    return estado.movimentos.filter(
+      m => m.tipo === "parcela" && m.emprestimo === id
+    ).length;
+  }
+
+  function restantes(emp) {
+    return Math.max(0, emp.restantes - pagasDepoisDoInicio(emp.id));
+  }
+
+  function pagaNaData(id, data) {
+    if (id === "E3" && data === "2026-11-26") return true;
+
+    return estado.movimentos.some(
+      m => m.tipo === "parcela" &&
+           m.emprestimo === id &&
+           m.data.slice(0, 10) === data
+    );
+  }
+
+  function cicloAtual() {
+    const c = estado.config;
+    const inicio = new Date(c.inicio).getTime();
+    const fim = new Date(c.fim).getTime();
+
+    const adicionais = estado.movimentos
+      .filter(m => {
+        const t = new Date(m.data).getTime();
+        return m.tipo === "uber" && t >= inicio && t < fim;
+      })
+      .reduce((s, m) => s + Number(m.corridas || 0), 0);
+
+    return Number(c.corridasBase) + adicionais;
+  }
+
+  function kmNoCiclo() {
+    const c = estado.config;
+    const inicio = new Date(c.inicio).getTime();
+    const fim = new Date(c.fim).getTime();
+
+    return estado.movimentos
+      .filter(m => {
+        const t = new Date(m.data).getTime();
+        return t >= inicio && t < fim;
+      })
+      .reduce((s, m) => s + Number(m.km || 0), 0);
+  }
+
+  function renderCards() {
+    const caixa = saldoCaixa();
+    const uber = saldoUber();
+
+    const divida = emprestimos.reduce(
+      (s, e) => s + restantes(e) * e.parcela, 0
+    );
+
+    const corridas = cicloAtual();
+
+    $("cards").innerHTML = `
+      <div class="card">
+        <small>Caixa disponível estimado</small>
+        <strong class="${caixa < 0 ? "negativo" : "positivo"}">
+          ${dinheiro(caixa)}
+        </strong>
+        <span>99, aportes e transferências, menos pagamentos registrados</span>
+      </div>
+
+      <div class="card">
+        <small>Carteira Uber estimada</small>
+        <strong class="${uber < 0 ? "negativo" : "positivo"}">
+          ${dinheiro(uber)}
+        </strong>
+        <span>Confira o saldo real no aplicativo</span>
+      </div>
+
+      <div class="card">
+        <small>Parcelas restantes</small>
+        <strong>${dinheiro(divida)}</strong>
+        <span>Sem multas ou encargos adicionais não informados</span>
+      </div>
+
+      <div class="card">
+        <small>Corridas Uber no ciclo</small>
+        <strong>${corridas} / ${estado.config.metaCorridas}</strong>
+        <span>Faltam ${Math.max(0, estado.config.metaCorridas - corridas)}</span>
+      </div>
+    `;
+  }
+
+  function renderCiclo() {
+    const c = estado.config;
+    const feitas = cicloAtual();
+    const faltam = Math.max(0, Number(c.metaCorridas) - feitas);
+    const km = kmNoCiclo();
+    const agora = Date.now();
+    const fim = new Date(c.fim).getTime();
+    const encerrado = agora >= fim;
+
+    $("ciclo").innerHTML = `
+      <p>
+        <strong>Período:</strong> ${dataBonita(c.inicio)} até
+        ${dataBonita(c.fim)}, sem incluir o horário final.
+      </p>
+
+      <progress max="${Number(c.metaCorridas)}"
+                value="${Math.min(feitas, Number(c.metaCorridas))}"></progress>
+
+      <p>
+        <strong>${feitas}</strong> corridas registradas para o ciclo;
+        faltam <strong>${faltam}</strong>.
+      </p>
+
+      <p>
+        Km lançados neste ciclo: <strong>${numero(km)} km</strong>.
+        Franquia configurada: ${numero(c.franquia)} km.
+      </p>
+
+      <p class="muted">
+        Os quilômetros anteriores ao início do controle não foram informados
+        e não aparecem acima. O ciclo de corridas pode ser diferente do período
+        de apuração da franquia da locadora.
+        ${encerrado ? "<strong>O ciclo configurado já terminou. Atualize-o nas configurações.</strong>" : ""}
+      </p>
+    `;
+  }
+
+  function renderParcelas() {
+    const data = $("dataParcelas").value;
+    if (!data) return;
+
+    const diaSemana = new Date(data + "T12:00:00").getDay();
+    const domingo = diaSemana === 0;
+
+    if (domingo) {
+      $("parcelas").innerHTML =
+        "<p><strong>Domingo:</strong> não há parcelas previstas, conforme informado.</p>";
+      return;
+    }
+
+    const linhas = emprestimos.map(e => {
+      const paga = pagaNaData(e.id, data);
+      const saldo = restantes(e);
+
+      let status = "";
+      let botao = "";
+
+      if (paga) {
+        status = "Paga / já considerada";
+      } else if (saldo <= 0) {
+        status = "Quitado no controle";
+      } else {
+        status = "Pendente";
+        botao = `
+          <button type="button" class="pequeno pagar"
+                  data-id="${e.id}">
+            Pagar
+          </button>`;
+      }
+
+      return `
+        <tr>
+          <td>${e.id}</td>
+          <td>${dinheiro(e.parcela)}</td>
+          <td>${e.horario}</td>
+          <td>${status}</td>
+          <td>${botao}</td>
+        </tr>`;
+    }).join("");
+
+    $("parcelas").innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Empréstimo</th><th>Valor</th><th>Até</th>
+            <th>Situação</th><th>Ação</th>
+          </tr>
+        </thead>
+        <tbody>${linhas}</tbody>
+      </table>`;
+  }
+
+  function renderMetas() {
+    const c = estado.config;
+    const dias = Number(c.dias);
+    const kmSemana = dias * Number(c.km);
+
+    const custoGas = Number(c.gasolina) / Number(c.consumoGasolina);
+    const custoEta = Number(c.etanol) / Number(c.consumoEtanol);
+
+    const melhor = custoGas <= custoEta ? "gasolina" : "etanol";
+    const custoKm = Math.min(custoGas, custoEta);
+    const combustivel = kmSemana * custoKm;
+
+    const excesso = Math.max(0, kmSemana - Number(c.franquia));
+    const custoExcesso = excesso * Number(c.excedente);
+
+    const alimentacao = dias * Number(c.alimentacao);
+    const retiradaSemanal = Number(c.retirada) * 12 / 52;
+
+    // Projeção de até 6 vencimentos por semana, independentemente
+    // da quantidade de dias trabalhados.
+    const parcelasSemana = emprestimos.reduce(
+      (s, e) => s + Math.min(6, restantes(e)) * e.parcela, 0
+    );
+
+    const total =
+      Number(c.aluguel) +
+      combustivel +
+      custoExcesso +
+      alimentacao +
+      Number(c.lavagem) +
+      retiradaSemanal +
+      parcelasSemana;
+
+    $("metas").innerHTML = `
+      <div class="cards">
+        <div class="card">
+          <small>Meta semanal de recebimentos</small>
+          <strong>${dinheiro(total)}</strong>
+          <span>Inclui retirada pessoal e parcelas projetadas</span>
+        </div>
+
+        <div class="card">
+          <small>Meta por dia trabalhado</small>
+          <strong>${dinheiro(total / dias)}</strong>
+          <span>Dividida por ${dias} dia(s)</span>
+        </div>
+
+        <div class="card">
+          <small>Combustível estimado</small>
+          <strong>${dinheiro(combustivel)}</strong>
+          <span>${melhor}; ${numero(kmSemana)} km por semana</span>
+        </div>
+
+        <div class="card">
+          <small>Parcelas projetadas na semana</small>
+          <strong>${dinheiro(parcelasSemana)}</strong>
+          <span>Até 6 vencimentos por empréstimo</span>
+        </div>
+      </div>
+
+      <div class="tabela">
+        <table>
+          <thead><tr><th>Componente da meta</th><th>Valor semanal</th></tr></thead>
+          <tbody>
+            <tr><td>Aluguel configurado</td><td>${dinheiro(c.aluguel)}</td></tr>
+            <tr><td>Combustível estimado</td><td>${dinheiro(combustivel)}</td></tr>
+            <tr><td>Excedente estimado: ${numero(excesso)} km</td><td>${dinheiro(custoExcesso)}</td></tr>
+            <tr><td>Alimentação</td><td>${dinheiro(alimentacao)}</td></tr>
+            <tr><td>Lavagem</td><td>${dinheiro(c.lavagem)}</td></tr>
+            <tr><td>Parcelas projetadas</td><td>${dinheiro(parcelasSemana)}</td></tr>
+            <tr><td>Retirada mensal proporcional</td><td>${dinheiro(retiradaSemanal)}</td></tr>
+            <tr><th>Total</th><th>${dinheiro(total)}</th></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="muted">
+        Esta é uma simulação de uma semana futura, não a previsão dos
+        próximos sete dias. Não desconta gastos já pagos nem o saldo atual
+        da Uber. Não inclui impostos, imprevistos ou outros custos não
+        configurados. Ganhos da Uber podem não estar disponíveis em dinheiro
+        enquanto houver saldo negativo.
+      </p>
+    `;
+  }
+
+  function renderEmprestimos() {
+    const linhas = emprestimos.map(e => {
+      const qtd = restantes(e);
+      return `
+        <tr>
+          <td>${e.id}</td>
+          <td>${dinheiro(e.parcela)}</td>
+          <td>${e.horario}</td>
+          <td>${qtd}</td>
+          <td>${dinheiro(qtd * e.parcela)}</td>
+        </tr>`;
+    }).join("");
+
+    $("emprestimos").innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Empréstimo</th><th>Parcela</th><th>Até</th>
+            <th>Parcelas restantes</th><th>Total restante</th>
+          </tr>
+        </thead>
+        <tbody>${linhas}</tbody>
+      </table>`;
+  }
+
+  const nomesTipo = {
+    "99": "Recebimento 99",
+    "uber": "Ganhos Uber",
+    "transferencia": "Transferência Uber para caixa",
+    "despesa": "Despesa",
+    "aluguelCaixa": "Complemento aluguel",
+    "cobrancaUber": "Cobrança aluguel na Uber",
+    "aporte": "Aporte ao caixa",
+    "retirada": "Retirada pessoal",
+    "parcela": "Parcela de empréstimo"
+  };
+
+  function renderHistorico() {
+    const lista = [...estado.movimentos].sort(
+      (a, b) => new Date(b.data) - new Date(a.data)
+    );
+
+    if (!lista.length) {
+      $("historico").innerHTML = "<p>Nenhuma movimentação registrada.</p>";
+      return;
+    }
+
+    const linhas = lista.map(m => `
+      <tr>
+        <td>${dataBonita(m.data)}</td>
+        <td>${escapar(nomesTipo[m.tipo] || m.tipo)}</td>
+        <td>${dinheiro(m.valor)}</td>
+        <td>${Number(m.corridas || 0)}</td>
+        <td>${numero(m.km || 0)}</td>
+        <td>${escapar(m.descricao || "")}</td>
+        <td>
+          <button class="pequeno perigo excluir"
+                  type="button" data-id="${escapar(m.id)}">
+            Excluir
+          </button>
+        </td>
+      </tr>
+    `).join("");
+
+    $("historico").innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th><th>Tipo</th><th>Valor</th><th>Corridas Uber</th>
+            <th>Km</th><th>Descrição</th><th>Ação</th>
+          </tr>
+        </thead>
+        <tbody>${linhas}</tbody>
+      </table>`;
+  }
+
+  function renderConfig() {
+    const c = estado.config;
+    const campos = {
+      cfgDias: "dias",
+      cfgKm: "km",
+      cfgFranquia: "franquia",
+      cfgExcedente: "excedente",
+      cfgGasolina: "gasolina",
+      cfgConsumoGasolina: "consumoGasolina",
+      cfgEtanol: "etananol",
+      cfgConsumoEtanol: "consumoEtanol",
+      cfgAlimentacao: "alimentacao",
+      cfgLavagem: "lavagem",
+      cfgRetirada: "retirada",
+      cfgAluguel: "aluguel",
+      cfgMetaCorridas: "metaCorridas",
+      cfgCorridasBase: "corridasBase",
+      cfgInicio: "inicio",
+      cfgFim: "fim"
+    };
+
+    // Corrige o nome do campo de etanol no mapeamento.
+    campos.cfgEtanol = "etanol";
+
+    for (const [id, chave] of Object.entries(campos)) {
+      $(id).value = c[chave];
+    }
+  }
+
+  function render() {
+    renderCards();
+    renderCiclo();
+    renderParcelas();
+    renderMetas();
+    renderEmprestimos();
+    renderHistorico();
+  }
+
+  function novoId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+  }
+
+  $("formMov").addEventListener("submit", evento => {
+    evento.preventDefault();
+
+    const tipo = $("tipoMov").value;
+    const valor = Number($("valorMov").value);
+    const corridas = Number($("corridasMov").value || 0);
+    const km = Number($("kmMov").value || 0);
+    const data = $("dataMov").value;
+
+    if (!data || !Number.isFinite(valor) || valor <= 0 ||
+        !Number.isInteger(corridas) || corridas < 0 ||
+        !Number.isFinite(km) || km < 0) {
+      alert("Confira a data, o valor, as corridas e os quilômetros.");
+      return;
+    }
+
+    if (tipo !== "uber" && corridas > 0) {
+      alert("Informe corridas elegíveis apenas no lançamento de ganhos Uber.");
+      return;
+    }
+
+    if (tipo === "transferencia" && valor > Math.max(0, saldoUber())) {
+      if (!confirm("O valor supera o saldo positivo estimado da Uber. Deseja registrar mesmo assim?")) {
+        return;
+      }
+    }
+
+    if (tipo === "aluguelCaixa" && valor > Math.max(0, -saldoUber())) {
+      if (!confirm("O complemento supera a dívida estimada na carteira Uber. Confira o extrato. Registrar mesmo assim?")) {
+        return;
+      }
+    }
+
+    estado.movimentos.push({
+      id: novoId(),
+      data,
+      tipo,
+      valor,
+      corridas,
+      km,
+      descricao: $("descricaoMov").value.trim()
+    });
+
+    salvar();
+    render();
+
+    $("valorMov").value = "";
+    $("corridasMov").value = 0;
+    $("kmMov").value = 0;
+    $("descricaoMov").value = "";
+    $("dataMov").value = dataLocalAtual();
+  });
+
+  $("parcelas").addEventListener("click", evento => {
+    const botao = evento.target.closest(".pagar");
+    if (!botao) return;
+
+    const emp = emprestimos.find(e => e.id === botao.dataset.id);
+    const data = $("dataParcelas").value;
+
+    if (!emp || restantes(emp) <= 0 || pagaNaData(emp.id, data)) return;
+
+    if (saldoCaixa() < emp.parcela) {
+      if (!confirm(
+        "O caixa estimado é insuficiente. Registre o pagamento somente " +
+        "se ele realmente foi feito. Continuar?"
+      )) return;
+    }
+
+    if (!confirm(`Confirmar pagamento de ${dinheiro(emp.parcela)} do ${emp.id}?`)) {
+      return;
+    }
+
+    estado.movimentos.push({
+      id: novoId(),
+      data: data + "T12:00",
+      tipo: "parcela",
+      valor: emp.parcela,
+      corridas: 0,
+      km: 0,
+      emprestimo: emp.id,
+      descricao: "Pagamento " + emp.id
+    });
+
+    salvar();
+    render();
+  });
+
+  $("historico").addEventListener("click", evento => {
+    const botao = evento.target.closest(".excluir");
+    if (!botao) return;
+
+    if (!confirm("Excluir esta movimentação?")) return;
+
+    estado.movimentos = estado.movimentos.filter(
+      m => m.id !== botao.dataset.id
+    );
+
+    salvar();
+    render();
+  });
+
+  $("dataParcelas").addEventListener("change", renderParcelas);
+
+  $("formConfig").addEventListener("submit", evento => {
+    evento.preventDefault();
+
+    const c = {
+      dias: Number($("cfgDias").value),
+      km: Number($("cfgKm").value),
+      franquia: Number($("cfgFranquia").value),
+      excedente: Number($("cfgExcedente").value),
+      gasolina: Number($("cfgGasolina").value),
+      consumoGasolina: Number($("cfgConsumoGasolina").value),
+      etanol: Number($("cfgEtanol").value),
+      consumoEtanol: Number($("cfgConsumoEtanol").value),
+      alimentacao: Number($("cfgAlimentacao").value),
+      lavagem: Number($("cfgLavagem").value),
+      retirada: Number($("cfgRetirada").value),
+      aluguel: Number($("cfgAluguel").value),
+      metaCorridas: Number($("cfgMetaCorridas").value),
+      corridasBase: Number($("cfgCorridasBase").value),
+      inicio: $("cfgInicio").value,
+      fim: $("cfgFim").value
+    };
+
+    const numeros = Object.values(c).filter(v => typeof v === "number");
+
+    if (
+      numeros.some(v => !Number.isFinite(v) || v < 0) ||
+      c.dias < 1 || c.dias > 7 ||
+      c.consumoGasolina <= 0 || c.consumoEtanol <= 0 ||
+      c.metaCorridas < 1 ||
+      !c.inicio || !c.fim ||
+      new Date(c.inicio) >= new Date(c.fim)
+    ) {
+      alert("Confira os valores e as datas das configurações.");
+      return;
+    }
+
+    estado.config = c;
+    salvar();
+    render();
+    alert("Configurações salvas.");
+  });
+
+  $("exportar").addEventListener("click", () => {
+    const blob = new Blob(
+      [JSON.stringify(estado, null, 2)],
+      { type: "application/json" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "backup-gestao-motorista.json";
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+
+  $("btnImportar").addEventListener("click", () => {
+    $("arquivoBackup").click();
+  });
+
+  $("arquivoBackup").addEventListener("change", async evento => {
+    const arquivo = evento.target.files[0];
+    if (!arquivo) return;
+
+    try {
+      const dados = JSON.parse(await arquivo.text());
+
+      if (!dados.config || !Array.isArray(dados.movimentos)) {
+        throw new Error("Formato inválido");
+      }
+
+      if (!confirm("Importar substituirá todos os dados atuais. Continuar?")) {
+        return;
+      }
+
+      estado = {
+        ...copiarPadrao(),
+        ...dados,
+        config: { ...padrao.config, ...dados.config }
+      };
+
+      salvar();
+      renderConfig();
+      render();
+      alert("Backup importado.");
+    } catch {
+      alert("Não foi possível importar o arquivo. Confira se é um backup válido.");
+    } finally {
+      evento.target.value = "";
+    }
+  });
+
+  $("resetar").addEventListener("click", () => {
+    if (!confirm(
+      "Apagar todas as movimentações e voltar aos dados iniciais? " +
+      "Exporte um backup antes, se necessário."
+    )) return;
+
+    estado = copiarPadrao();
+    salvar();
+    renderConfig();
+    render();
+  });
+
+  $("dataMov").value = dataLocalAtual();
+  $("dataParcelas").value = dataLocalAtual().slice(0, 10);
+  renderConfig();
+  render();
+})();
+</script>
+
+</body>
+</html>
